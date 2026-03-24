@@ -1,0 +1,4 @@
+interface:
+  display_name: "FreeSewing Monorepo"
+  short_description: "Official FreeSewing truth + extension helper"
+  default_prompt: "Use $freesewing-monorepo to answer from official FreeSewing refs and guide safe design or monorepo extensions."
