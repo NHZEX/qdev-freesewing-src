@@ -2,6 +2,10 @@ import { themes as prismThemes } from 'prism-react-renderer'
 import { docusaurusPlugins } from './plugins/index.mjs'
 import smartypants from 'remark-smartypants'
 
+const isAppDev = process.env.FS_ORG_MIN === '1'
+const minimalDocsInclude = ['designs/index.mdx', 'designs/*.mdx']
+const docsExclude = [...(isAppDev ? ['docs/designs/**/options/**'] : [])]
+
 /*
  * We customize the sidebar somewhat:
  *  - We bundle the options as one page, so keep them out the sidebar
@@ -95,47 +99,51 @@ const config = {
       },
     }),
     ...docusaurusPlugins,
-    [
-      '@docusaurus/plugin-content-blog',
-      {
-        id: 'showcase',
-        routeBasePath: 'showcase',
-        path: './showcase',
-        authorsMapPath: '../authors.json',
-        postsPerPage: 50,
-        blogTitle: 'FreeSewing Showcase',
-        blogSidebarCount: 10,
-        blogSidebarTitle: 'Recent Showcases',
-      },
-    ],
-    [
-      '@docusaurus/plugin-content-blog',
-      {
-        id: 'newsletter',
-        routeBasePath: 'newsletter',
-        path: './newsletter',
-        authorsMapPath: '../authors.json',
-        blogTitle: 'FreeSewing Newsletter',
-        blogDescription: 'Four times per year, honest wholesome content, no ads, no nonsense',
-        blogSidebarCount: 50,
-        blogSidebarTitle: 'Newsletter Editions',
-        postsPerPage: 10,
-        feedOptions: {
-          type: 'rss',
-          title: 'FreeSewing Newsletter Editions',
-          description: 'A feed for the FreeSewing newsletter',
-          copyright: 'FreeSewing',
-          language: 'en',
-          createFeedItems: async (params) => {
-            const { blogPosts, defaultCreateFeedItems, ...rest } = params
-            return defaultCreateFeedItems({
-              blogPosts: blogPosts.filter((item, index) => index < 10),
-              ...rest,
-            })
-          },
-        },
-      },
-    ],
+    ...(!isAppDev
+      ? [
+          [
+            '@docusaurus/plugin-content-blog',
+            {
+              id: 'showcase',
+              routeBasePath: 'showcase',
+              path: './showcase',
+              authorsMapPath: '../authors.json',
+              postsPerPage: 50,
+              blogTitle: 'FreeSewing Showcase',
+              blogSidebarCount: 10,
+              blogSidebarTitle: 'Recent Showcases',
+            },
+          ],
+          [
+            '@docusaurus/plugin-content-blog',
+            {
+              id: 'newsletter',
+              routeBasePath: 'newsletter',
+              path: './newsletter',
+              authorsMapPath: '../authors.json',
+              blogTitle: 'FreeSewing Newsletter',
+              blogDescription: 'Four times per year, honest wholesome content, no ads, no nonsense',
+              blogSidebarCount: 50,
+              blogSidebarTitle: 'Newsletter Editions',
+              postsPerPage: 10,
+              feedOptions: {
+                type: 'rss',
+                title: 'FreeSewing Newsletter Editions',
+                description: 'A feed for the FreeSewing newsletter',
+                copyright: 'FreeSewing',
+                language: 'en',
+                createFeedItems: async (params) => {
+                  const { blogPosts, defaultCreateFeedItems, ...rest } = params
+                  return defaultCreateFeedItems({
+                    blogPosts: blogPosts.filter((item, index) => index < 10),
+                    ...rest,
+                  })
+                },
+              },
+            },
+          ],
+        ]
+      : []),
   ],
 
   i18n: { defaultLocale: 'en', locales: ['en'] },
@@ -144,60 +152,71 @@ const config = {
     [
       'classic',
       {
-        docs: {
-          routeBasePath: '/',
-          sidebarPath: './sidebars.js',
-          editUrl: 'https://codeberg.org/freesewing/freesewing/src/branch/develop/sites/org/',
-          async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
-            const sidebarItems = await defaultSidebarItemsGenerator(args)
-            return customizeSidebar(sidebarItems)
-          },
-          remarkPlugins: [[smartypants, { dashes: 'oldschool' }]],
-        },
+        docs: isAppDev
+          ? {
+              routeBasePath: '/',
+              sidebarPath: false,
+              editUrl: 'https://codeberg.org/freesewing/freesewing/src/branch/develop/sites/org/',
+              include: minimalDocsInclude,
+              remarkPlugins: [[smartypants, { dashes: 'oldschool' }]],
+            }
+          : {
+              routeBasePath: '/',
+              sidebarPath: './sidebars.js',
+              editUrl: 'https://codeberg.org/freesewing/freesewing/src/branch/develop/sites/org/',
+              exclude: docsExclude,
+              async sidebarItemsGenerator({ defaultSidebarItemsGenerator, ...args }) {
+                const sidebarItems = await defaultSidebarItemsGenerator(args)
+                return customizeSidebar(sidebarItems)
+              },
+              remarkPlugins: [[smartypants, { dashes: 'oldschool' }]],
+            },
         theme: {
           customCss: './src/css/custom.css',
         },
-        blog: {
-          path: 'blog',
-          // Simple use-case: string editUrl
-          editUrl: 'https://codeberg.org/freesewing/freesewing/src/branch/develop/sites/org/',
-          editLocalizedFiles: false,
-          blogTitle: 'FreeSewing Blog',
-          blogDescription: 'News and updates from the people behind FreeSewing',
-          blogSidebarCount: 5,
-          blogSidebarTitle: 'Recent blog posts',
-          routeBasePath: 'blog',
-          authorsMapPath: '../authors.json',
-          include: ['*/index.mdx'],
-          exclude: [
-            '**/_*.{js,jsx,ts,tsx,md,mdx}',
-            '**/_*/**',
-            '**/*.test.{js,jsx,ts,tsx}',
-            '**/__tests__/**',
-          ],
-          postsPerPage: 10,
-          blogListComponent: '@theme/BlogListPage',
-          blogTagsListComponent: '@theme/BlogTagsListPage',
-          blogTagsPostsComponent: '@theme/BlogTagsPostsPage',
-          remarkPlugins: [[smartypants, { dashes: 'oldschool' }]],
-          truncateMarker: /<!--\s*(truncate)\s*-->/,
-          showReadingTime: true,
-          feedOptions: {
-            type: 'rss',
-            title: 'FreeSewing Blog Posts',
-            description: 'News and updates from the people behind FreeSewing',
-            copyright: 'FreeSewing',
-            language: 'en',
-            createFeedItems: async (params) => {
-              const { blogPosts, defaultCreateFeedItems, ...rest } = params
-              return defaultCreateFeedItems({
-                // keep only the 10 most recent blog posts in the feed
-                blogPosts: blogPosts.filter((item, index) => index < 10),
-                ...rest,
-              })
+        blog: isAppDev
+          ? false
+          : {
+              path: 'blog',
+              // Simple use-case: string editUrl
+              editUrl: 'https://codeberg.org/freesewing/freesewing/src/branch/develop/sites/org/',
+              editLocalizedFiles: false,
+              blogTitle: 'FreeSewing Blog',
+              blogDescription: 'News and updates from the people behind FreeSewing',
+              blogSidebarCount: 5,
+              blogSidebarTitle: 'Recent blog posts',
+              routeBasePath: 'blog',
+              authorsMapPath: '../authors.json',
+              include: ['*/index.mdx'],
+              exclude: [
+                '**/_*.{js,jsx,ts,tsx,md,mdx}',
+                '**/_*/**',
+                '**/*.test.{js,jsx,ts,tsx}',
+                '**/__tests__/**',
+              ],
+              postsPerPage: 10,
+              blogListComponent: '@theme/BlogListPage',
+              blogTagsListComponent: '@theme/BlogTagsListPage',
+              blogTagsPostsComponent: '@theme/BlogTagsPostsPage',
+              remarkPlugins: [[smartypants, { dashes: 'oldschool' }]],
+              truncateMarker: /<!--\s*(truncate)\s*-->/,
+              showReadingTime: true,
+              feedOptions: {
+                type: 'rss',
+                title: 'FreeSewing Blog Posts',
+                description: 'News and updates from the people behind FreeSewing',
+                copyright: 'FreeSewing',
+                language: 'en',
+                createFeedItems: async (params) => {
+                  const { blogPosts, defaultCreateFeedItems, ...rest } = params
+                  return defaultCreateFeedItems({
+                    // keep only the 10 most recent blog posts in the feed
+                    blogPosts: blogPosts.filter((item, index) => index < 10),
+                    ...rest,
+                  })
+                },
+              },
             },
-          },
-        },
       },
     ],
   ],
@@ -223,15 +242,20 @@ const config = {
         src: 'img/logo.svg',
         srcDark: 'img/logo-white.svg',
       },
-      items: [
-        { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'designs' },
-        { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'docs' },
-        { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'showcase' },
-        { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'blog' },
-        { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'forum' },
-        { type: 'custom-FreeSewingNavbarItem', position: 'right', id: 'account' },
-        { type: 'custom-FreeSewingNavbarItem', position: 'right', id: 'support' },
-      ],
+      items: isAppDev
+        ? [
+            { to: '/designs/', label: 'Designs', position: 'left' },
+            { to: '/editor/', label: 'Editor', position: 'left' },
+          ]
+        : [
+            { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'designs' },
+            { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'docs' },
+            { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'showcase' },
+            { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'blog' },
+            { type: 'custom-FreeSewingNavbarItem', position: 'left', id: 'forum' },
+            { type: 'custom-FreeSewingNavbarItem', position: 'right', id: 'account' },
+            { type: 'custom-FreeSewingNavbarItem', position: 'right', id: 'support' },
+          ],
     },
     footer: {
       style: 'light',

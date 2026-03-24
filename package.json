@@ -17,6 +17,7 @@
     "?": "node scripts/help.mjs",
     "tips": "node scripts/help.mjs",
     "org": "cd sites/org && npm run start",
+    "org:min": "cd sites/org && FS_ORG_MIN=1 npm run start",
     "eu": "cd sites/org && npm run start",
     "dev": "cd sites/dev && npm run start",
     "studio": "cd sites/studio && npm run start",
